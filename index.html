@@ -261,6 +261,19 @@
         #pwaInstallBanner {
             transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.27), opacity 0.3s ease;
         }
+        /* افکت جابجایی نرم تصاویر در مودال */
+        .modal-slide-out-left {
+            opacity: 0 !important;
+            transform: translateX(-36px) scale(0.96) !important;
+        }
+        .modal-slide-out-right {
+            opacity: 0 !important;
+            transform: translateX(36px) scale(0.96) !important;
+        }
+        .modal-nav-disabled {
+            opacity: 0.35 !important;
+            pointer-events: none !important;
+        }
     </style>
 </head>
 <body class="text-gray-900 pb-28">
@@ -576,22 +589,25 @@
                         </button>
 
                     </div>
-                    
-
                     <!-- بخش روش دستی و کپی متن سفارش در پایین دو کلید اصلی -->
                     <div class="mt-6 pt-5 border-t border-blue-100 text-center">
                         <p class="text-xs text-gray-600 mb-3 leading-relaxed px-2">
                             💡 چنانچه مایلید سفارش خود را از طریق روش دیگری (پیام‌رسان‌های دیگر یا پیامک) ثبت کنید، ابتدا روی دکمه زیر بزنید تا متن سفارش کپی شود، سپس آن را در پیام‌رسان دلخواه برای ما ارسال نمایید.
                         </p>
-                        
 
-                    <!-- دکمه جدید کپی متن سفارش در بالا -->
-                    <div class="mb-3">
-                        <button onclick="submitOrder('copy')" 
-                            class="w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-2xl shadow-lg active:scale-95 transition-all gap-2">
-                            <span class="text-lg">📋</span>
-                            <span class="font-bold text-sm">کپی متن سفارش</span>
-                        </button>
+                        <!-- دکمه کپی متن سفارش -->
+                        <div class="mb-3">
+                            <button onclick="submitOrder('copy')" 
+                                class="w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-2xl shadow-lg active:scale-95 transition-all gap-2">
+                                <span class="text-lg">📋</span>
+                                <span class="font-bold text-sm">کپی متن سفارش</span>
+                            </button>
+                        </div>
+
+                        <!-- پیغام وضعیت پس از کپی شدن متن سفارش -->
+<div id="copyOrderMessage" class="hidden mt-3 p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-900 text-xs font-black leading-relaxed opacity-100 transition-opacity duration-500">
+    ✅ متن سفارش در کلیپ‌بورد کپی شد! اکنون می‌توانید آن را در واتس‌آپ، ایتا یا پیامک جایگذاری (Paste) و ارسال کنید.
+</div>
                     </div>
 
                     <button onclick="clearCart()" class="w-full mt-4 text-red-600 text-xs font-black hover:underline text-center block">
@@ -613,7 +629,8 @@
     <!-- اضافه شدن id به تگ a پشتیبانی -->
     <p> پشتیبانی: <a id="supportPhone" href="tel:09010195885" class="text-pink-600 underline">۰۹۰۱۰۱۹۵۸۸۵</a></p>
 </div>
-        </section>
+</div>
+</section>
         
         <!-- صفحه تاریخچه سفارشات -->
         <section id="historyScreen" class="hidden-section container mx-auto px-4 py-4 max-w-3xl">
@@ -662,13 +679,60 @@
         </nav>
     </div>
 
-    <!-- مودال‌های نمایش عکس -->
-    <div id="imageModal" class="fixed inset-0 z-[200] hidden bg-black/90 flex items-center justify-center p-4 backdrop-blur-md" onclick="closeModal()">
-        <span class="absolute top-5 right-5 text-white text-4xl cursor-pointer font-bold z-[210]">&times;</span>
-        <div id="modalSpinner" class="absolute inset-0 flex items-center justify-center z-10">
-            <div class="w-12 h-12 border-4 border-pink-200 border-t-pink-600 rounded-full animate-spin-custom"></div>
+   <!-- مودال پیشرفته نمایش عکس با ورق زدن و انتخاب تعداد -->
+    <div id="imageModal" class="fixed inset-0 z-[200] hidden bg-black/90 flex flex-col items-center justify-between p-4 backdrop-blur-md select-none" onclick="closeModal()">
+        <!-- نوار بالایی: نام پوستر و دکمه بستن -->
+        <div class="w-full max-w-2xl flex items-center justify-between text-white z-[210]" onclick="event.stopPropagation()">
+            <div class="flex flex-col text-right">
+                <h3 id="modalTitle" class="text-sm md:text-base font-black text-pink-300"></h3>
+                <span id="modalSubtitle" class="text-[10px] md:text-xs font-bold text-gray-300"></span>
+            </div>
+            <button onclick="closeModal()" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-pink-600 border-2 border-white flex items-center justify-center text-white text-2xl font-black transition cursor-pointer">
+                &times;
+            </button>
         </div>
-        <img id="modalImage" class="max-w-full max-h-[85vh] rounded-2xl border-2 border-white object-contain opacity-0 scale-95 transition-all duration-300 z-20" src="" alt="بزرگنمایی" onclick="event.stopPropagation()">
+
+        <!-- بخش میانی: تصویر و دکمه‌های قبلی / بعدی -->
+        <div id="modalSwipeArea" class="relative flex-1 w-full max-w-4xl flex items-center justify-center my-2 overflow-hidden" onclick="event.stopPropagation()">
+            <button id="modalPrevBtn" onclick="navigateModal(-1)" title="پوستر قبلی" class="absolute right-2 md:right-4 z-[210] w-11 h-11 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white border-2 border-black flex items-center justify-center shadow-lg active:scale-95 transition">
+                <i class="fas fa-chevron-right text-base"></i>
+            </button>
+
+            <div id="modalSpinner" class="absolute inset-0 flex items-center justify-center z-10">
+                <div class="w-12 h-12 border-4 border-pink-200 border-t-pink-600 rounded-full animate-spin-custom"></div>
+            </div>
+
+            <img id="modalImage" class="max-w-full max-h-[68vh] rounded-2xl border-2 border-white object-contain opacity-0 scale-95 transition-all duration-300 z-20" src="" alt="بزرگنمایی">
+
+            <button id="modalNextBtn" onclick="navigateModal(1)" title="پوستر بعدی" class="absolute left-2 md:left-4 z-[210] w-11 h-11 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white border-2 border-black flex items-center justify-center shadow-lg active:scale-95 transition">
+                <i class="fas fa-chevron-left text-base"></i>
+            </button>
+        </div>
+
+        <!-- نوار پایینی: انتخاب تعداد مستقیم در مودال -->
+        <div id="modalControls" class="w-full max-w-md bg-white border-2 border-black rounded-2xl p-3 flex items-center justify-between gap-3 z-[210]" onclick="event.stopPropagation()">
+            <span class="text-xs font-black text-purple-950 whitespace-nowrap">🛒 تعداد سفارش:</span>
+            <select id="modalQtySelect" onchange="handleModalQtyChange(this.value)" class="flex-1 text-xs font-black text-purple-900 bg-pink-100 border-2 border-black rounded-xl p-2 outline-none cursor-pointer"></select>
+            <span id="modalOutOfStockBadge" class="hidden flex-1 text-center py-1.5 bg-red-100 border-2 border-black rounded-xl text-red-600 text-xs font-black">موقتاً ناموجود</span>
+        </div>
+    </div>
+    <!-- مودال تایید سفارشی (Custom Confirm) -->
+    <div id="customConfirmModal" class="fixed inset-0 z-[250] hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeCustomConfirm()">
+        <div class="bg-white border-2 border-black rounded-3xl p-6 w-full max-w-md text-center shadow-2xl" onclick="event.stopPropagation()">
+            <div id="customConfirmIconBox" class="w-16 h-16 mx-auto mb-4 rounded-2xl border-2 border-black flex items-center justify-center bg-blue-100 text-blue-600">
+                <i class="fas fa-clipboard-check text-2xl"></i>
+            </div>
+            <h3 id="customConfirmTitle" class="text-lg font-black text-purple-950 mb-2"></h3>
+            <p id="customConfirmMessage" class="text-xs font-bold text-gray-700 leading-6 whitespace-pre-line text-right bg-pink-50/70 p-3.5 rounded-2xl border border-black mb-5"></p>
+            <div class="flex gap-3 justify-center">
+                <button id="customConfirmOkBtn" type="button" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs py-3 px-4 rounded-xl border-2 border-black transition active:scale-95">
+                    متوجه شدم (تکمیل)
+                </button>
+                <button id="customConfirmCancelBtn" type="button" onclick="closeCustomConfirm()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-black text-xs py-3 px-4 rounded-xl border-2 border-black transition active:scale-95">
+                    انصراف
+                </button>
+            </div>
+        </div>
     </div>
     
     <!-- اتصال فایل جدا شده کاتالوگ پوسترها -->
@@ -873,90 +937,333 @@
             if (benefitsEl) benefitsEl.scrollIntoView({ behavior: 'smooth' });
         }
 
-        function showScreen(screenId) {
-            currentScreen = screenId;
-            const sections = ['home', 'gallery', 'cart', 'about', 'history'];
-            sections.forEach(id => {
-                const el = document.getElementById(id + 'Screen');
-                if (el) el.classList.add('hidden-section');
-            });
-            
-            const target = document.getElementById(screenId + 'Screen');
-            if (target) target.classList.remove('hidden-section');
-            
-            document.querySelectorAll('nav button').forEach(btn => {
-                btn.classList.remove('active-nav-btn', 'text-pink-600');
-                btn.classList.add('text-gray-500');
-            });
-            
-            const activeNav = document.getElementById('nav-' + screenId);
-            if (activeNav) {
-                activeNav.classList.remove('text-gray-500');
-                activeNav.classList.add('active-nav-btn', 'text-pink-600');
-            }
-            
-            if (screenId === 'cart') updateCartDisplay();
-            if (screenId === 'gallery') loadImages();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+        let isHandlingPopState = false;
+        let modalPushedHistory = false;
 
-        function loadImages(shouldScroll = false) {
-    const groupId = document.getElementById('groupSelect').value;
-    const info = groupInfo[groupId];
-    const container = document.getElementById('imagesContainer');
-    if (!container || !info) return;
-    container.innerHTML = '';
+        try {
+            if (!history.state || !history.state.screen) {
+                history.replaceState({ screen: currentScreen }, '', '#screen-' + currentScreen);
+            }
+        } catch (err) {}
+
+        function getScreenFromHash() {
+    const h = window.location.hash || '';
+    if (h.startsWith('#screen-')) {
+        const id = h.replace('#screen-', '');
+        if (['home', 'gallery', 'cart', 'about', 'history'].includes(id)) {
+            return id;
+        }
+    }
+    return null;
+}
+
+try {
+    const initialScreen = getScreenFromHash() || currentScreen || 'home';
+    currentScreen = initialScreen;
+    if (!history.state || !history.state.screen) {
+        history.replaceState({ screen: initialScreen }, '', '#screen-' + initialScreen);
+    }
+} catch (err) {}
+
+function showScreen(screenId, pushToHistory = true) {
+    const prevScreen = currentScreen;
+    currentScreen = screenId;
     
-    info.images.forEach(img => {
-        const productId = info.name + "_" + img.filename;
-        const currentQty = cart[productId]?.quantity || 0;
-        const qtys = img.allowedQuantities || [0, 50, 100];
-        const isOutOfStock = img.outOfStock === true;
-        
-        const box = document.createElement('div');
-        box.className = 'anime-card p-3 flex flex-col items-center bg-white' + (isOutOfStock ? ' opacity-60' : '');
-        
-        let optionsHtml = qtys.map(q =>
-            `<option value="${q}" ${q === currentQty ? 'selected' : ''}>${q === 0 ? 'انتخاب تعداد' : toPersianDigits(q) + ' عدد'}</option>`
-        ).join('');
-        
-        const thumbSrc = getThumbnailUrl(info.name, img.filename);
-        const originalSrc = getOriginalUrl(info.name, img.filename);
-        
-        box.innerHTML = `
-            <div class="w-full h-32 mb-2 rounded-xl bg-pink-50 border-2 border-black flex items-center justify-center overflow-hidden cursor-pointer relative" 
-                 onclick="openModal('${originalSrc}')">
-                <img src="${thumbSrc}" class="w-full h-full object-contain" onerror="this.onerror=null; this.src='${originalSrc}';">
-                ${isOutOfStock ? `<span class="absolute bg-red-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full border border-black">ناموجود</span>` : ''}
-            </div>
-            <h4 class="font-black text-xs text-center h-8 overflow-hidden mb-2 text-purple-950">${img.name}</h4>
-            
-            <div class="w-full mt-auto pt-2 border-t border-gray-200">
-                ${!isOutOfStock ? `
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-[11px] font-black text-purple-950 whitespace-nowrap">تعداد:</span>
-                        <select onchange="addToCart('${img.filename}', '${img.name}', parseInt(this.value), '${info.name}', this)" 
-                                class="w-full text-xs font-black text-purple-900 bg-pink-100 border border-black rounded-lg p-1.5 outline-none cursor-pointer">
-                            ${optionsHtml}
-                        </select>
-                    </div>
-                ` : `
-                    <div class="w-full text-center py-1.5 bg-red-100 border border-black rounded-lg text-red-600 text-xs font-black">
-                        موقتاً ناموجود
-                    </div>
-                `}
-            </div>
-        `;
-        container.appendChild(box);
+    const sections = ['home', 'gallery', 'cart', 'about', 'history'];
+    sections.forEach(id => {
+        const el = document.getElementById(id + 'Screen');
+        if (el) el.classList.add('hidden-section');
     });
     
-    // اسکرول به بالای صفحه هنگام تغییر دسته‌بندی
-    if (shouldScroll) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    const target = document.getElementById(screenId + 'Screen');
+    if (target) target.classList.remove('hidden-section');
+    
+    document.querySelectorAll('nav button').forEach(btn => {
+        btn.classList.remove('active-nav-btn', 'text-pink-600');
+        btn.classList.add('text-gray-500');
+    });
+    
+    const activeNav = document.getElementById('nav-' + screenId);
+    if (activeNav) {
+        activeNav.classList.remove('text-gray-500');
+        activeNav.classList.add('active-nav-btn', 'text-pink-600');
+    }
+    
+    if (pushToHistory && !isHandlingPopState && prevScreen !== screenId) {
+        try {
+            history.pushState({ screen: screenId }, '', '#screen-' + screenId);
+        } catch (err) {}
+    }
+    
+    if (screenId === 'cart') updateCartDisplay();
+    if (screenId === 'gallery') loadImages();
+    if (screenId === 'history') renderHistory();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+window.addEventListener('popstate', (event) => {
+    const modal = document.getElementById('imageModal');
+    if (modal && !modal.classList.contains('hidden')) {
+        isHandlingPopState = true;
+        closeModal(true);
+        isHandlingPopState = false;
+        return;
+    }
+    
+    const targetScreen = event.state?.screen || getScreenFromHash() || 'home';
+    isHandlingPopState = true;
+    showScreen(targetScreen, false);
+    isHandlingPopState = false;
+});
+        function openModal(srcOrGroupId, index = null) {
+            const modal = document.getElementById('imageModal');
+            if (!modal) return;
+
+            if (index !== null && groupInfo[srcOrGroupId]) {
+                currentModalGroupId = String(srcOrGroupId);
+                currentModalIndex = index;
+            } else {
+                currentModalGroupId = null;
+                currentModalIndex = -1;
+                Object.keys(groupInfo).forEach(gid => {
+                    const foundIdx = groupInfo[gid].images.findIndex(img => getOriginalUrl(groupInfo[gid].name, img.filename) === srcOrGroupId);
+                    if (foundIdx !== -1) {
+                        currentModalGroupId = String(gid);
+                        currentModalIndex = foundIdx;
+                    }
+                });
+            }
+
+            if (!modalPushedHistory && !isHandlingPopState) {
+                try {
+                    history.pushState({ modal: 'imageModal', screen: currentScreen }, '');
+                    modalPushedHistory = true;
+                } catch (err) {}
+            }
+
+            modal.classList.remove('hidden');
+            renderModalContent(typeof srcOrGroupId === 'string' && currentModalIndex === -1 ? srcOrGroupId : null);
+        }
+
+        function closeModal(fromPopState = false) {
+            const modal = document.getElementById('imageModal');
+            const wasOpen = modal && !modal.classList.contains('hidden');
+
+            if (modal) modal.classList.add('hidden');
+            currentModalGroupId = null;
+            currentModalIndex = -1;
+
+            if (wasOpen && modalPushedHistory && !fromPopState) {
+                modalPushedHistory = false;
+                try {
+                    history.back();
+                } catch (err) {}
+            } else if (fromPopState) {
+                modalPushedHistory = false;
+            }
+        }
+
+        
+
+        let currentModalGroupId = null;
+        let currentModalIndex = -1;
+        let modalTouchStartX = 0;
+
+        let isModalTransitioning = false;
+
+function renderModalContent(fallbackSrc = null, direction = 0) {
+    const imgEl = document.getElementById('modalImage');
+    const spinner = document.getElementById('modalSpinner');
+    const titleEl = document.getElementById('modalTitle');
+    const subtitleEl = document.getElementById('modalSubtitle');
+    const prevBtn = document.getElementById('modalPrevBtn');
+    const nextBtn = document.getElementById('modalNextBtn');
+    const qtySelect = document.getElementById('modalQtySelect');
+    const outBadge = document.getElementById('modalOutOfStockBadge');
+    
+    const applyNewImage = () => {
+        spinner.style.display = 'flex';
+        imgEl.style.opacity = '0';
+        imgEl.classList.remove('modal-slide-out-left', 'modal-slide-out-right');
+        imgEl.classList.add('scale-95');
+        
+        if (currentModalGroupId && currentModalIndex !== -1) {
+            const info = groupInfo[currentModalGroupId];
+            const item = info.images[currentModalIndex];
+            const total = info.images.length;
+            const src = getOriginalUrl(info.name, item.filename);
+            
+            if (titleEl) titleEl.innerText = item.name;
+            if (subtitleEl) subtitleEl.innerText = `${info.name} (${toPersianDigits(currentModalIndex + 1)} از ${toPersianDigits(total)})`;
+            
+            // عدم اتصال اول به آخر و آخر به اول
+            const isFirst = currentModalIndex <= 0;
+            const isLast = currentModalIndex >= total - 1;
+            
+            if (prevBtn) {
+                prevBtn.style.display = total > 1 ? 'flex' : 'none';
+                prevBtn.disabled = isFirst;
+                prevBtn.classList.toggle('modal-nav-disabled', isFirst);
+            }
+            if (nextBtn) {
+                nextBtn.style.display = total > 1 ? 'flex' : 'none';
+                nextBtn.disabled = isLast;
+                nextBtn.classList.toggle('modal-nav-disabled', isLast);
+            }
+            
+            const productId = info.name + "_" + item.filename;
+            const currentQty = cart[productId]?.quantity || 0;
+            const qtys = item.allowedQuantities || [0, 50, 100];
+            
+            if (item.outOfStock === true) {
+                if (qtySelect) qtySelect.classList.add('hidden');
+                if (outBadge) outBadge.classList.remove('hidden');
+            } else {
+                if (outBadge) outBadge.classList.add('hidden');
+                if (qtySelect) {
+    qtySelect.classList.remove('hidden');
+    const zeroOptionLabel = currentQty > 0 ? 'حذف سفارش' : 'بدون سفارش';
+    qtySelect.innerHTML = qtys.map(q =>
+        `<option value="${q}" ${q === currentQty ? 'selected' : ''}>${q === 0 ? zeroOptionLabel : toPersianDigits(q) + ' عدد'}</option>`
+    ).join('');
+}
+            }
+            
+            imgEl.src = src;
+        } else if (fallbackSrc) {
+            if (titleEl) titleEl.innerText = 'پیش‌نمایش پوستر';
+            if (subtitleEl) subtitleEl.innerText = '';
+            if (prevBtn) prevBtn.style.display = 'none';
+            if (nextBtn) nextBtn.style.display = 'none';
+            if (qtySelect) qtySelect.classList.add('hidden');
+            if (outBadge) outBadge.classList.add('hidden');
+            imgEl.src = fallbackSrc;
+        }
+        
+        imgEl.onload = () => {
+            spinner.style.display = 'none';
+            imgEl.style.opacity = '1';
+            imgEl.classList.remove('scale-95', 'modal-slide-out-left', 'modal-slide-out-right');
+            isModalTransitioning = false;
+        };
+        
+        imgEl.onerror = () => {
+            spinner.style.display = 'none';
+            imgEl.style.opacity = '1';
+            imgEl.classList.remove('scale-95', 'modal-slide-out-left', 'modal-slide-out-right');
+            isModalTransitioning = false;
+        };
+    };
+    
+    if (direction !== 0 && imgEl && imgEl.src) {
+        isModalTransitioning = true;
+        imgEl.classList.add(direction > 0 ? 'modal-slide-out-left' : 'modal-slide-out-right');
+        setTimeout(applyNewImage, 160);
+    } else {
+        applyNewImage();
     }
 }
 
+function navigateModal(direction) {
+    if (isModalTransitioning) return;
+    if (!currentModalGroupId || currentModalIndex === -1) return;
+    const images = groupInfo[currentModalGroupId]?.images || [];
+    if (images.length <= 1) return;
+    
+    const nextIndex = currentModalIndex + direction;
+    if (nextIndex < 0 || nextIndex >= images.length) return;
+    
+    currentModalIndex = nextIndex;
+    renderModalContent(null, direction);
+}
 
+        function handleModalQtyChange(val) {
+            if (!currentModalGroupId || currentModalIndex === -1) return;
+            const info = groupInfo[currentModalGroupId];
+            const item = info.images[currentModalIndex];
+            addToCart(item.filename, item.name, parseInt(val), info.name);
+
+            if (document.getElementById('groupSelect')?.value === currentModalGroupId) {
+                loadImages(false);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('imageModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeModal();
+            if (e.key === 'ArrowLeft') navigateModal(1);
+            if (e.key === 'ArrowRight') navigateModal(-1);
+        });
+
+        const swipeArea = document.getElementById('modalSwipeArea');
+        if (swipeArea) {
+            swipeArea.addEventListener('touchstart', (e) => {
+                modalTouchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            swipeArea.addEventListener('touchend', (e) => {
+                const diffX = e.changedTouches[0].screenX - modalTouchStartX;
+                if (Math.abs(diffX) > 45) {
+                    navigateModal(diffX > 0 ? 1 : -1);
+                }
+            }, { passive: true });
+        }
+
+        function loadImages(shouldScroll = false) {
+            const groupId = document.getElementById('groupSelect').value;
+            const info = groupInfo[groupId];
+            const container = document.getElementById('imagesContainer');
+            if (!container || !info) return;
+            container.innerHTML = '';
+
+            info.images.forEach((img, index) => {
+                const productId = info.name + "_" + img.filename;
+                const currentQty = cart[productId]?.quantity || 0;
+                const qtys = img.allowedQuantities || [0, 50, 100];
+                const isOutOfStock = img.outOfStock === true;
+
+                const box = document.createElement('div');
+                box.className = 'anime-card p-3 flex flex-col items-center bg-white' + (isOutOfStock ? ' opacity-60' : '');
+
+                let optionsHtml = qtys.map(q =>
+                    `<option value="${q}" ${q === currentQty ? 'selected' : ''}>${q === 0 ? 'انتخاب تعداد' : toPersianDigits(q) + ' عدد'}</option>`
+                ).join('');
+
+                const thumbSrc = getThumbnailUrl(info.name, img.filename);
+                const originalSrc = getOriginalUrl(info.name, img.filename);
+
+                box.innerHTML = `
+                    <div class="w-full h-32 mb-2 rounded-xl bg-pink-50 border-2 border-black flex items-center justify-center overflow-hidden cursor-pointer relative" 
+                         onclick="openModal('${groupId}', ${index})">
+                        <img src="${thumbSrc}" class="w-full h-full object-contain" onerror="this.onerror=null; this.src='${originalSrc}';">
+                        ${isOutOfStock ? `<span class="absolute bg-red-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full border border-black">ناموجود</span>` : ''}
+                    </div>
+                    <h4 class="font-black text-xs text-center h-8 overflow-hidden mb-2 text-purple-950">${img.name}</h4>
+                    
+                    <div class="w-full mt-auto pt-2 border-t border-gray-200">
+                        ${!isOutOfStock ? `
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-black text-purple-950 whitespace-nowrap">تعداد:</span>
+                                <select onchange="addToCart('${img.filename}', '${img.name}', parseInt(this.value), '${info.name}', this)" 
+                                        class="w-full text-xs font-black text-purple-900 bg-pink-100 border border-black rounded-lg p-1.5 outline-none cursor-pointer">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                        ` : `
+                            <div class="w-full text-center py-1.5 bg-red-100 border border-black rounded-lg text-red-600 text-xs font-black">
+                                موقتاً ناموجود
+                            </div>
+                        `}
+                    </div>
+                `;
+                container.appendChild(box);
+            });
+
+            if (shouldScroll) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
         function addToCart(filename, name, qty, groupName, selectElem = null) {
             const productId = groupName + "_" + filename;
 
@@ -1021,21 +1328,26 @@
         }
 
         function saveCartToLocalStorage() {
-            localStorage.setItem('posterIranCart', JSON.stringify(cart));
-        }
+    localStorage.setItem('posterIranCart', JSON.stringify(cart));
+}
 
-        function loadCartFromLocalStorage() {
-            const savedCart = localStorage.getItem('posterIranCart');
-            if (savedCart) {
-                try {
-                    cart = JSON.parse(savedCart);
-                    validateAndSyncCart();
-                    updateBadge();
-                } catch(e) {
-                    cart = {};
-                }
-            }
+function loadCartFromLocalStorage() {
+    const savedCart = localStorage.getItem('posterIranCart');
+    if (savedCart) {
+        try {
+            cart = JSON.parse(savedCart);
+            validateAndSyncCart();
+            updateBadge();
+        } catch (e) {
+            cart = {};
+            localStorage.removeItem('posterIranCart');
+            updateBadge();
         }
+    } else {
+        cart = {};
+        updateBadge();
+    }
+}
 
         /* بررسی و همگام‌سازی هوشمند سبد خرید با آخرین وضعیت کاتالوگ */
         function validateAndSyncCart() {
@@ -1213,24 +1525,6 @@ items.forEach(item => {
             if (totalItemsEl) totalItemsEl.innerText = `${toPersianDigits(items.length)} عنوان | مجموعاً ${toPersianDigits(totalQty)} عدد`;
         }
 
-        function openModal(src) {
-            const modal = document.getElementById('imageModal');
-            const img = document.getElementById('modalImage');
-            const spinner = document.getElementById('modalSpinner');
-            modal.classList.remove('hidden');
-            spinner.style.display = 'flex';
-            img.style.opacity = '0';
-            img.src = src;
-            img.onload = () => {
-                spinner.style.display = 'none';
-                img.style.opacity = '1';
-            };
-        }
-
-        function closeModal() {
-            document.getElementById('imageModal').classList.add('hidden');
-        }
-
         // آپدیت زنده ساعت و تاریخ
 function updateDateTime() {
     const now = new Date();
@@ -1251,12 +1545,15 @@ function updateDateTime() {
 setInterval(updateDateTime, 1000);
 
         function clearCart() {
-            cart = {};
-            saveCartToLocalStorage();
-            updateBadge();
-            updateCartDisplay();
-            showToast('🗑️ سبد خرید پاک شد', '', 'remove');
-        }
+    cart = {};
+    saveCartToLocalStorage();
+    updateBadge();
+    updateCartDisplay();
+    if (typeof copyMessageFadeTimer !== 'undefined' && copyMessageFadeTimer) clearTimeout(copyMessageFadeTimer);
+    if (typeof copyMessageHideTimer !== 'undefined' && copyMessageHideTimer) clearTimeout(copyMessageHideTimer);
+    document.getElementById('copyOrderMessage')?.classList.add('hidden');
+    showToast('🗑️ سبد خرید پاک شد', '', 'remove');
+}
 
         /* تابع کپی متن سفارشی در حافظه Clipboard */
         function copyTextToClipboard(text) {
@@ -1279,6 +1576,91 @@ setInterval(updateDateTime, 1000);
                 return Promise.resolve();
             }
         }
+        let copyMessageFadeTimer = null;
+let copyMessageHideTimer = null;
+
+    
+
+function showCopyOrderMessage() {
+    const copyMsgEl = document.getElementById('copyOrderMessage');
+    if (!copyMsgEl) return;
+    
+    if (copyMessageFadeTimer) clearTimeout(copyMessageFadeTimer);
+    if (copyMessageHideTimer) clearTimeout(copyMessageHideTimer);
+    
+    copyMsgEl.classList.remove('hidden');
+    copyMsgEl.classList.remove('opacity-0');
+    copyMsgEl.classList.add('opacity-100');
+    copyMsgEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    
+    // شروع محو شدن پس از ۵.۵ ثانیه و مخفی شدن کامل پس از ۶ ثانیه
+    copyMessageFadeTimer = setTimeout(() => {
+        copyMsgEl.classList.remove('opacity-100');
+        copyMsgEl.classList.add('opacity-0');
+    }, 5500);
+    
+    copyMessageHideTimer = setTimeout(() => {
+        copyMsgEl.classList.add('hidden');
+    }, 6000);
+}
+let customConfirmOnOk = null;
+
+        function closeCustomConfirm() {
+            const modal = document.getElementById('customConfirmModal');
+            if (modal) modal.classList.add('hidden');
+            customConfirmOnOk = null;
+        }
+
+        function showCustomConfirm(
+            title,
+            message,
+            onOk = null,
+            okText = "تایید",
+            cancelText = "انصراف",
+            okBtnClass = "bg-blue-600 hover:bg-blue-700",
+            iconHtml = '<i class="fas fa-clipboard-check text-2xl"></i>',
+            iconBoxClass = "bg-blue-100 text-blue-600"
+        ) {
+            const modal = document.getElementById('customConfirmModal');
+            const titleEl = document.getElementById('customConfirmTitle');
+            const msgEl = document.getElementById('customConfirmMessage');
+            const okBtn = document.getElementById('customConfirmOkBtn');
+            const cancelBtn = document.getElementById('customConfirmCancelBtn');
+            const iconBox = document.getElementById('customConfirmIconBox');
+
+            if (!modal || !titleEl || !msgEl || !okBtn || !cancelBtn) return;
+
+            titleEl.innerText = title;
+            msgEl.innerText = message;
+            okBtn.innerText = okText;
+            cancelBtn.innerText = cancelText;
+
+            okBtn.className = `flex-1 text-white font-black text-xs py-3 px-4 rounded-xl border-2 border-black transition active:scale-95 ${okBtnClass}`;
+
+            if (iconBox) {
+                iconBox.className = `w-16 h-16 mx-auto mb-4 rounded-2xl border-2 border-black flex items-center justify-center ${iconBoxClass}`;
+                iconBox.innerHTML = iconHtml;
+            }
+
+            customConfirmOnOk = typeof onOk === 'function' ? onOk : null;
+
+            okBtn.onclick = () => {
+                const cb = customConfirmOnOk;
+                closeCustomConfirm();
+                if (cb) cb();
+            };
+
+            modal.classList.remove('hidden');
+        }
+function hideCopyOrderMessageImmediately() {
+    const copyMsgEl = document.getElementById('copyOrderMessage');
+    if (copyMessageFadeTimer) clearTimeout(copyMessageFadeTimer);
+    if (copyMessageHideTimer) clearTimeout(copyMessageHideTimer);
+    if (copyMsgEl) {
+        copyMsgEl.classList.add('hidden', 'opacity-0');
+        copyMsgEl.classList.remove('opacity-100');
+    }
+}
 function submitOrder(platform) {
     const items = Object.values(cart);
     if (items.length === 0) {
@@ -1286,36 +1668,70 @@ function submitOrder(platform) {
         return;
     }
     
-    const name = document.getElementById('customerName')?.value.trim() || '';
-    const phone = document.getElementById('customerPhone')?.value.trim() || '';
-    const address = document.getElementById('customerAddress')?.value.trim() || '';
-    const customTarget = document.getElementById('targetPhone')?.value.trim() || '';
+    const nameInput = document.getElementById('customerName');
+    const phoneInput = document.getElementById('customerPhone');
+    const addressInput = document.getElementById('customerAddress');
+    const targetInput = document.getElementById('targetPhone');
     
-    // ۱. بررسی پر بودن تمام مشخصات سفارش‌دهنده
-    if (!name || !phone || !address) {
-        showToast('⚠️ لطفاً تمام مشخصات سفارش‌دهنده را وارد نمایید.', '', 'remove');
+    const name = nameInput?.value.trim() || '';
+    const phone = phoneInput?.value.trim() || '';
+    const address = addressInput?.value.trim() || '';
+    const customTarget = targetInput?.value.trim() || '';
+    
+    const highlightField = (el) => {
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+        el.classList.add('border-red-500', 'bg-red-50');
+        setTimeout(() => {
+            el.classList.remove('border-red-500', 'bg-red-50');
+        }, 3000);
+    };
+    
+    // ۱. بررسی نام سفارش‌دهنده
+    if (!name) {
+        showToast('⚠️ لطفاً نام و نام خانوادگی را وارد کنید.', '', 'remove');
+        highlightField(nameInput);
         return;
     }
     
-    // ۲. بررسی شرط ۱۱ رقمی بودن شماره همراه سفارش‌دهنده
+    // ۲. بررسی خالی بودن شماره همراه سفارش‌دهنده
+    if (!phone) {
+        showToast('⚠️ لطفاً شماره همراه خود را وارد کنید.', '', 'remove');
+        highlightField(phoneInput);
+        return;
+    }
+    
+    // ۳. بررسی شرط ۱۱ رقمی بودن شماره همراه سفارش‌دهنده
     let cleanPhone = phone.replace(/\D/g, '');
     if (cleanPhone.length !== 11) {
-        showToast('⚠️ شماره همراه سفارش‌دهنده باید دقیقاً ۱۱ رقم باشد.', '', 'remove');
+        showToast('⚠️ شماره همراه صحیح نمی‌باشد (باید ۱۱ رقم باشد).', '', 'remove');
+        highlightField(phoneInput);
         return;
     }
     
-    if ((platform === 'whatsapp' || platform === 'eitaa') && !customTarget) {
-    showToast('⚠️ لطفاً شماره مقصد / گیرنده سفارش را وارد کنید.', '', 'remove');
-    return;
-}
-
-if (customTarget) {
-    let cleanTargetCheck = customTarget.replace(/\D/g, '');
-    if (cleanTargetCheck.length !== 11) {
-        showToast('⚠️ شماره همراه مقصد / گیرنده باید دقیقاً ۱۱ رقم باشد.', '', 'remove');
+    // ۴. بررسی آدرس سفارش‌دهنده
+    if (!address) {
+        showToast('⚠️ لطفاً آدرس دقیق ارسال را وارد کنید.', '', 'remove');
+        highlightField(addressInput);
         return;
     }
-}
+    
+    // ۵. بررسی شماره مقصد در صورت ارسال به پیام‌رسان‌ها
+    if ((platform === 'whatsapp' || platform === 'eitaa') && !customTarget) {
+        showToast('⚠️ لطفاً شماره مقصد / گیرنده سفارش را وارد کنید.', '', 'remove');
+        highlightField(targetInput);
+        return;
+    }
+    
+    if (customTarget) {
+        let cleanTargetCheck = customTarget.replace(/\D/g, '');
+        if (cleanTargetCheck.length !== 11) {
+            showToast('⚠️ شماره همراه مقصد / گیرنده صحیح نمی‌باشد (باید ۱۱ رقم باشد).', '', 'remove');
+            highlightField(targetInput);
+            return;
+        }
+    }
     
     const groupOrder = [1, 2, 4, 5, 6];
     const groupedForText = {};
@@ -1327,14 +1743,15 @@ if (customTarget) {
         if (!groupedForText[item.groupName]) groupedForText[item.groupName] = [];
         groupedForText[item.groupName].push(item);
     });
-
+    
     const orderNum = getOrderNumber();
+if (platform !== 'copy') {
     saveOrderToHistory(orderNum);
-
+}
     const now = new Date();
     const orderDateStr = new Intl.DateTimeFormat('fa-IR-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
     const orderTimeStr = now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-
+    
     let orderText = `🌸 سفارش جدید _ شماره ${toPersianDigits(orderNum)} 🌸\n `;
     orderText += `📅 تاریخ: ${toPersianDigits(orderDateStr)}  ساعت ${toPersianDigits(orderTimeStr)}\n\n`;
     orderText += `📍 آدرس: ${address}\n`;
@@ -1342,7 +1759,7 @@ if (customTarget) {
     orderText += `📞 همراه: ${toPersianDigits(phone)}\n\n`;
     orderText += `📑 جزئیات سفارش: \n`;
     orderText += `-----------------------------------\n`;
-
+    
     let itemCounter = 1;
     Object.keys(groupedForText).forEach(gName => {
         const list = groupedForText[gName];
@@ -1354,7 +1771,7 @@ if (customTarget) {
             orderText += `\n`;
         }
     });
-
+    
     orderText += `-----------------------------------\n`;
     orderText += `📊 خلاصه کل سفارش به تفکیک دسته: \n`;
     Object.keys(groupedForText).forEach(gName => {
@@ -1364,27 +1781,61 @@ if (customTarget) {
             orderText += `▫️ ${gName}: ${toPersianDigits(totalGroupQty)} عدد (${toPersianDigits(list.length)} عنوان)\n`;
         }
     });
-
+    
     orderText += `-----------------------------------\n`;
     orderText += `✅ سفارش شما با موفقیت ثبت شد. در اسرع وقت هماهنگی لازم با شما صورت می‌گیرد.✨`;
+    
+    if (platform === 'copy') {
+    const loggedInUser = localStorage.getItem('loggedUser');
+    const userObj = validUsers.find(u => u.username.toLowerCase() === loggedInUser?.toLowerCase());
+    const supportRaw = userObj?.password || customTarget || '09010195885';
+    const supportDisplay = toPersianDigits(supportRaw);
+    
+    copyTextToClipboard(orderText).then(() => {
+        showToast('متن فاکتور با موفقیت در حافظه کپی شد!', 'کپی متن', 'success');
+        showCopyOrderMessage();
+        
+        showCustomConfirm(
+            "📋 متن سفارش کپی شد!",
+            "متن کامل فاکتور و آدرس شما با موفقیت در حافظه موقت دستگاه کپی شد.\n\n" +
+            "ادامه روند کار:\n" +
+            "۱. وارد پیام‌رسان دلخواه خود (ایتا، واتس‌آپ، تلگرام یا پیامک) شوید.\n" +
+            `۲. وارد چت پشتیبانی ما (${supportDisplay}) شوید.\n` +
+            "۳. در قسمت کادر ارسال پیام، کلمه Paste (یا چسباندن) را بزنید و پیام را ارسال کنید.",
+            () => {
+                saveOrderToHistory(orderNum);
+                cart = {};
+                saveCartToLocalStorage();
+                updateBadge();
+                updateCartDisplay();
+                localStorage.setItem('cart_submitted', 'true');
+                showScreen('history');
+            },
+            "متوجه شدم (تکمیل)",
+            "بستن",
+            "bg-blue-600 hover:bg-blue-700",
+            '<i class="fas fa-clipboard-check text-2xl"></i>',
+            "bg-blue-100 text-blue-600"
+        );
+    }).catch(() => {
+        showToast('کپی متن ناموفق بود. لطفاً مجدداً تلاش کنید.', 'خطا', 'remove');
+    });
+    return;
+}
 
     copyTextToClipboard(orderText).then(() => {
         showToast('📋 متن سفارش با موفقیت کپی شد!', '', 'success');
+        showCopyOrderMessage();
     });
 
     cart = {};
     saveCartToLocalStorage();
     updateBadge();
     
-    if (platform === 'copy') {
-        updateCartDisplay();
-        return;
-    }
-    
     const loggedInUser = localStorage.getItem('loggedUser');
     const userObj = validUsers.find(u => u.username.toLowerCase() === loggedInUser?.toLowerCase());
     let targetNum = userObj ? userObj.password : customTarget;
-
+    
     let cleanTargetNumber = targetNum.replace(/\D/g, '');
     if (cleanTargetNumber.startsWith('0')) {
         cleanTargetNumber = '98' + cleanTargetNumber.substring(1);
@@ -1516,33 +1967,6 @@ if (customTarget) {
     }
 }
 
-        function reorderFromHistory(orderId) {
-            const history = JSON.parse(localStorage.getItem('posterIranHistory') || '[]');
-            const selectedOrder = history.find(order => order.id === orderId);
-            if (!selectedOrder || !selectedOrder.items) return;
-
-            selectedOrder.items.forEach(item => {
-                cart[item.groupName + "_" + item.filename] = {
-                    filename: item.filename,
-                    name: item.name,
-                    quantity: item.quantity,
-                    groupName: item.groupName
-                };
-            });
-
-            saveCartToLocalStorage();
-            updateBadge();
-            showToast('🛒 محصولات به سبد خرید منتقل شدند.', '', 'success');
-            showScreen('cart');
-        }
-
-        function deleteSingleOrder(orderId) {
-            let history = JSON.parse(localStorage.getItem('posterIranHistory') || '[]');
-            history = history.filter(order => order.id !== orderId);
-            localStorage.setItem('posterIranHistory', JSON.stringify(history));
-            renderHistory();
-            showToast('🗑️ سفارش مورد نظر حذف شد.', '', 'remove');
-        }
         
 /* =========================================================
    سیستم ذخیره و بازخوانی پایدار مشخصات سفارش‌دهنده
