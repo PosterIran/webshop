@@ -734,9 +734,9 @@
             </div>
         </div>
     </div>
-    <!-- اتصال فایل‌های جدا شده اطلاعات -->
+    
+    <!-- اتصال فایل جدا شده کاتالوگ پوسترها -->
 <script src="./postersData.js"></script>
-<script src="./usersData.js"></script>
 
     <script>
        /* =========================================================
@@ -2218,6 +2218,21 @@ function clearAllHistory() {
     renderHistory();
     showToast('🗑️ کل تاریخچه سفارشات پاک‌سازی شد.', '', 'remove');
 }
+/* =========================================================
+   سیستم مدیریت هوشمند احراز هویت و دسترسی کاربران
+   ========================================================= */
+
+// لیست کاربران مجاز (نام کاربری و رمز عبور/شماره تماس)
+const validUsers = [
+    { username: "پوستر ایران", password: "09010195885" },
+    { username: "پوسترایران", password: "09010195885" },
+    { username: "PosterIran", password: "09010195885" },
+    { username: "Poster Iran", password: "09010195885" },
+    { username: "Pixel", password: "09355551118" },
+    { username: "بازتاب دانش", password: "09331587761" },
+    { username: "آرکا", password: "9199894524" },
+    { username: "Admin", password: "09122487316" }
+];
 
 // تابع تبدیل اعداد فارسی به انگلیسی
 function convertPersianToEnglishDigits(str) {
