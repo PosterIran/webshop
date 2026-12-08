@@ -7,6 +7,8 @@ const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
+  './postersData.js',
+  './usersData.js',
   './css/style.css?v=3.2.6',
   './icons/icon-192x192.png',
   './icons/icon-512x512.png',
